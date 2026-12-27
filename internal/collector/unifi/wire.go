@@ -140,6 +140,12 @@ type wireUplink struct {
 	PortIdx          int    `json:"port_idx,omitempty"`
 	Name             string `json:"name,omitempty"`
 	Type             string `json:"type,omitempty"`
+	// A wireless uplink (mesh AP, device bridge): the link to the parent AP.
+	Signal  json.RawMessage `json:"signal,omitempty"`
+	Radio   string          `json:"radio,omitempty"`
+	Channel int             `json:"channel,omitempty"`
+	TxRate  int             `json:"tx_rate,omitempty"`
+	RxRate  int             `json:"rx_rate,omitempty"`
 }
 
 // Clients is stat/sta.

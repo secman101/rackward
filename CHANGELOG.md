@@ -6,6 +6,10 @@ and uses the section as the release notes, and the app shows it under *What's ne
 (decision 0034). Work not released yet goes under *Unreleased*. The `VERSION` file is the number a build from
 source carries; set it to the new number with the release's section.
 
+## Unreleased
+
+- **UniFi wireless bridges and mesh APs** are shown on the access point they're connected to on the map, and no longer log "LLDP entry on unknown local port" warnings.
+
 ## v1.24.0 — 2026-12-27
 
 - **Kubernetes apps are checked by their name.** Every name that leads to an app in your cluster and answers now has an uptime check on Services, a card on Home and, with HTTPS, its

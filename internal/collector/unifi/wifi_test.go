@@ -136,3 +136,42 @@ func TestWirelessProtectCamera(t *testing.T) {
 		t.Errorf("camera interfaces: %v", cams)
 	}
 }
+
+// A mesh AP or device bridge is drawn on the AP it uplinks to, and the
+// backhaul's LLDP entries are neither cables nor warnings.
+func TestParseWirelessUplink(t *testing.T) {
+	raw := collector.Raw{
+		FileDevices: []byte(`{"meta":{"rc":"ok"},"data":[
+			{"mac":"02:00:00:00:01:01","type":"uap","name":"Parent","state":1,
+			 "lldp_table":[{"chassis_id":"02:00:00:00:01:02","local_port_name":"vwireap16"}]},
+			{"mac":"02:00:00:00:01:02","type":"uap","name":"Bridge","state":1,
+			 "uplink":{"type":"wireless","name":"vwiresta1","uplink_mac":"02:00:00:00:01:01","signal":-58,"radio":"na","channel":44,"tx_rate":866000},
+			 "lldp_table":[{"chassis_id":"02:00:00:00:01:01","local_port_name":"vwiresta1"},{"chassis_id":"02:00:00:00:01:01","local_port_name":"mld0"}]},
+			{"mac":"02:00:00:00:01:03","type":"uap","name":"ByLLDP","state":1,
+			 "uplink":{"type":"wireless","name":"mld0"},
+			 "lldp_table":[{"chassis_id":"02:00:00:00:01:01","local_port_name":"mld0"}]}]}`),
+		FileClients: []byte(`{"meta":{"rc":"ok"},"data":[]}`),
+	}
+	snap, err := Parse("u", raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(snap.Warnings) != 0 || len(snap.Neighbors) != 0 {
+		t.Errorf("warnings = %v, neighbours = %+v", snap.Warnings, snap.Neighbors)
+	}
+	on := map[string][]model.WiFiClient{}
+	for _, ap := range snap.WiFi {
+		on[ap.DeviceKey] = ap.Clients
+	}
+	got := on["mac:02:00:00:00:01:01"]
+	if len(got) != 2 {
+		t.Fatalf("on the parent = %+v", got)
+	}
+	c := got[0]
+	if c.DeviceKey != "mac:02:00:00:00:01:02" || c.Band != model.Band5 || c.SignalDBm != -58 || c.TxMbps != 866 {
+		t.Errorf("bridge = %+v", c)
+	}
+	if got[1].DeviceKey != "mac:02:00:00:00:01:03" {
+		t.Errorf("by LLDP = %+v", got[1])
+	}
+}

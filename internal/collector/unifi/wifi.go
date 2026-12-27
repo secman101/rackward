@@ -58,10 +58,58 @@ func parseWiFi(snap *collector.Snapshot, devs []wireDevice, clients []wireClient
 		}
 		ap.Clients = append(ap.Clients, c)
 	}
+	meshUplinks(snap, devs, aps)
 	for _, mac := range order {
 		ap := aps[mac]
 		slices.SortFunc(ap.Clients, func(a, b model.WiFiClient) int { return strings.Compare(a.MAC, b.MAC) })
 		snap.WiFi = append(snap.WiFi, *ap)
+	}
+}
+
+// wirelessUplink: the device reaches the network over Wi-Fi (a mesh AP or a
+// device bridge).
+func wirelessUplink(d wireDevice) bool { return d.Uplink != nil && d.Uplink.Type == "wireless" }
+
+// wirelessIface: an LLDP local port that is a radio's virtual interface, on
+// either end of a wireless backhaul: vwireap16 (the parent), vwiresta1 (the
+// child), mld0 (Wi-Fi 7 multi-link), or whatever the uplink is named.
+func wirelessIface(d wireDevice, name string) bool {
+	return strings.HasPrefix(name, "vwire") || strings.HasPrefix(name, "mld") ||
+		wirelessUplink(d) && name != "" && name == d.Uplink.Name
+}
+
+// meshUplinks puts each wirelessly uplinked device on its parent AP, as a
+// Wi-Fi client of it: stat/sta doesn't list UniFi's own devices.
+func meshUplinks(snap *collector.Snapshot, devs []wireDevice, aps map[string]*model.WiFiAP) {
+	for _, d := range devs {
+		mac := model.MustMAC(d.MAC)
+		if mac == "" || !wirelessUplink(d) {
+			continue
+		}
+		parent := aps[model.MustMAC(d.Uplink.UplinkMAC)]
+		// uplink_mac missing or not the AP's own: ask LLDP over the uplink.
+		for _, l := range d.LLDPTable {
+			if parent == nil && wirelessIface(d, l.LocalPortName) {
+				parent = aps[model.MustMAC(l.ChassisID)]
+			}
+		}
+		if parent == nil {
+			snap.Warnf("stat/device %s: wireless uplink to %q, which is not a known access point", d.Name, d.Uplink.UplinkMAC)
+			continue
+		}
+		if parent.DeviceKey == "mac:"+mac || slices.ContainsFunc(parent.Clients, func(c model.WiFiClient) bool { return c.MAC == mac }) {
+			continue
+		}
+		u := d.Uplink
+		c := model.WiFiClient{DeviceKey: "mac:" + mac, MAC: mac, Band: model.BandOf(u.Radio), Channel: u.Channel,
+			TxMbps: float64(u.TxRate) / 1000, RxMbps: float64(u.RxRate) / 1000}
+		if c.Band == "" {
+			c.Band = model.BandOfChannel(u.Channel)
+		}
+		if s, ok := rawNum(u.Signal); ok && s < 0 {
+			c.SignalDBm = int(s)
+		}
+		parent.Clients = append(parent.Clients, c)
 	}
 }
 

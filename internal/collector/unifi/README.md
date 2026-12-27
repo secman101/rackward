@@ -28,6 +28,9 @@ allow-lists only the login/logout POSTs.
 - Gateways: mgmt IP = `lan_ip` (`ip` is the **WAN** address).
 - LLDP: `local_port_idx` → `Port N`; UniFi renders port-ID subtype "local" as `local Port 18`,
   and the prefix is stripped; MAC port IDs are normalised.
+- A device with a wireless `uplink` (mesh AP, device bridge) is a Wi-Fi client of its parent AP (`uplink_mac`,
+  else the LLDP chassis ID on the uplink interface), so the map draws it there. LLDP entries on the backhaul's
+  virtual interfaces (`vwire…`, `mld…`) are skipped: they aren't ports.
 - Clients are `observed` devices of kind `client` (a client that is also a UniFi/Protect device
   is reported once). A device from the v2 lists that is a wireless client (a Wi-Fi camera) gets a `wireless`
   interface, not `ethernet`; its access point comes from the Wi-Fi report (decision 0045). Wired clients' `sw_mac`/`sw_port` become FDB entries; one naming a port

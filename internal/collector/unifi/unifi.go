@@ -519,6 +519,11 @@ func parseDevice(snap *collector.Snapshot, d wireDevice, st *site) {
 			}
 		}
 		if local == "" {
+			// A wireless backhaul's interfaces aren't ports: that link is
+			// the device's Wi-Fi uplink (meshUplinks), not a cable.
+			if wirelessIface(d, l.LocalPortName) {
+				continue
+			}
 			snap.Warnf("stat/device %s: LLDP entry on unknown local port %q", d.Name, l.LocalPortName)
 			continue
 		}
