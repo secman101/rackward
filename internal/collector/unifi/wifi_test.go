@@ -145,7 +145,7 @@ func TestParseWirelessUplink(t *testing.T) {
 			{"mac":"02:00:00:00:01:01","type":"uap","name":"Parent","state":1,
 			 "lldp_table":[{"chassis_id":"02:00:00:00:01:02","local_port_name":"vwireap16"}]},
 			{"mac":"02:00:00:00:01:02","type":"uap","name":"Bridge","state":1,
-			 "uplink":{"type":"wireless","name":"vwiresta1","uplink_mac":"02:00:00:00:01:01","signal":-58,"radio":"na","channel":44,"tx_rate":866000},
+			 "uplink":{"type":"wireless","name":"vwiresta1","uplink_mac":"02:00:00:00:01:01","signal":-58,"radio":"na","channel":44,"tx_rate":866000,"rx_rate":780000},
 			 "lldp_table":[{"chassis_id":"02:00:00:00:01:01","local_port_name":"vwiresta1"},{"chassis_id":"02:00:00:00:01:01","local_port_name":"mld0"}]},
 			{"mac":"02:00:00:00:01:03","type":"uap","name":"ByLLDP","state":1,
 			 "uplink":{"type":"wireless","name":"mld0"},
@@ -168,7 +168,7 @@ func TestParseWirelessUplink(t *testing.T) {
 		t.Fatalf("on the parent = %+v", got)
 	}
 	c := got[0]
-	if c.DeviceKey != "mac:02:00:00:00:01:02" || c.Band != model.Band5 || c.SignalDBm != -58 || c.TxMbps != 866 {
+	if c.DeviceKey != "mac:02:00:00:00:01:02" || c.Band != model.Band5 || c.SignalDBm != -58 || c.TxMbps != 780 || c.RxMbps != 866 {
 		t.Errorf("bridge = %+v", c)
 	}
 	if got[1].DeviceKey != "mac:02:00:00:00:01:03" {

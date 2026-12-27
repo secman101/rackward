@@ -101,8 +101,9 @@ func meshUplinks(snap *collector.Snapshot, devs []wireDevice, aps map[string]*mo
 			continue
 		}
 		u := d.Uplink
+		// The uplink's rates are the child's own; a client's are the AP's: swapped.
 		c := model.WiFiClient{DeviceKey: "mac:" + mac, MAC: mac, Band: model.BandOf(u.Radio), Channel: u.Channel,
-			TxMbps: float64(u.TxRate) / 1000, RxMbps: float64(u.RxRate) / 1000}
+			TxMbps: float64(u.RxRate) / 1000, RxMbps: float64(u.TxRate) / 1000}
 		if c.Band == "" {
 			c.Band = model.BandOfChannel(u.Channel)
 		}
